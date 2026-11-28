@@ -110,6 +110,7 @@ object Drills {
         "box1" -> "Boxes · 1-point"
         "boxfree" -> "Boxes · free"
         "sketch" -> "Sketch"
+        "lesson" -> "Lesson"
         else -> type
     }
 
@@ -141,8 +142,14 @@ object Drills {
         MetricDef("wobble", "Wobble", "mm", 2),
     )
 
+    private val lessonMetrics = listOf(
+        MetricDef("xp", "XP", "", 0),
+        MetricDef("accuracy", "Accuracy", "%", 0),
+    )
+
     fun metrics(type: String): List<MetricDef> = when (type) {
         "lines" -> lineMetrics
+        "lesson" -> lessonMetrics
         "ellipses" -> ellipseMetrics
         "sketch" -> emptyList()
         else -> boxMetrics

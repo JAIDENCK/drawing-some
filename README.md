@@ -1,7 +1,9 @@
 # Gridline
 
-An offline Android app for daily drawing practice: lines, ellipses, boxes in
-perspective, and a plain sketch canvas. Built for the Wacom MovinkPad
+An offline Android app for daily drawing practice, set up like a language course:
+a path of short lessons (lines → circles → ellipses → vanishing points → boxes),
+each exercise demoed on loop before you draw it, three honest scores per attempt,
+and a one-tap exporter that turns a day's practice into a vertical Short. Built for the Wacom MovinkPad
 (Android 14/15) and the Pro Pen 3, but works on any Android 10+ device with a pen.
 
 No account, no network permission, no ads, no analytics. Everything stays on the device.
@@ -15,7 +17,51 @@ No account, no network permission, no ads, no analytics. Everything stays on the
 3. Updating later: install the new APK over the old one. Your history and sketch stay
    (every build is signed with the same key, `keystore/gridline-sideload.jks`).
 
-## What's in it
+## Course (Learn tab)
+
+Five units, 15 lessons, unlocked in order. Each lesson is 3–6 exercises:
+
+- **The demo loops until your pen touches the screen.** Lines and circles get two
+  "ghost" passes (a hollow pen tip, no ink) and then the real stroke; boxes are drawn
+  edge by edge along their construction rays. *Watch again* brings it back.
+- **Every attempt is scored 0–100 on three things** (lines: straight / angle / ends,
+  circles: round / size / closed, …) and the average decides the result:
+  85+ **clean**, 70+ **close** (counts), below that **not quite**: you lose a heart and
+  the exercise comes back at the end of the lesson. Five hearts per lesson.
+- After each attempt the correct answer shows in green on top of your stroke.
+- Finishing a lesson gives XP, stars (by accuracy) and counts toward the streak and the
+  30 XP daily goal at the top of the home screen.
+
+Every attempt (raw pen samples with timestamps and pressure, plus the targets) is saved
+as JSON in app storage under `files/sessions/`, so you can make a Short from it later.
+
+## Make a Short
+
+On the lesson-complete screen (or **Practice → make a short**), Gridline builds a
+~40-second vertical video (1080×1920, 60 fps, H.264 + AAC) from that day's attempts:
+
+1. **hook**: your worst circle, "me trying to / draw a circle"
+2. "so i started / practising"
+3. per exercise, 3–4 attempts in order: the first, a bad one, a good one, the best
+4. **finale**: your best circle with a star burst
+5. end card: "still learning / what should i practise next?"
+
+Strokes are redrawn as vectors from the recorded samples at their real speed (sped up
+to finish half-way through each slot), so they're crisp and nothing covers them. Every
+number on screen comes from the same scoring functions the lessons use. Notes like
+"so straight. 24px short tho" or "it curled in" are written from the measurements, and
+you can edit them. In the editor you can drag clips to reorder, swap or remove them,
+edit titles and notes, turn music off, and preview live before exporting. The video goes
+to `Movies/Gridline/` and the share sheet opens.
+
+Cuts land on the beat of the bundled lo-fi track (99.4 BPM). The track is synthesised
+from scratch by `tools/make_music.py` (public domain, CC0); the sound effects are
+synthesised in the app. The soundtrack is normalised to about −14 LUFS with a −1.5 dB
+peak limit. Font: Gaegu (SIL Open Font License, subset to Latin), in `assets/fonts`.
+
+Sample (rendered from a synthetic test session): [`docs/sample-short.mp4`](docs/sample-short.mp4)
+
+## Practice tab (free drills)
 
 **Daily warm-up.** Lines → ellipses → 2-point boxes in one go (about 10 minutes on Normal).
 
@@ -92,15 +138,25 @@ Requirements: JDK 17+, Android SDK with platform 35.
 ```sh
 ./gradlew test assembleRelease
 # APK: app/build/outputs/apk/release/app-release.apk
+
+# Optional: render a sample Short + app screenshots on the JVM (no device needed)
+./gradlew testDebugUnitTest --tests '*ShortRenderTest*' --tests '*ScreensTest*' -Dgridline.render=/tmp/out
 ```
 
-The project has no third-party dependencies, just the Android framework and Kotlin's
-standard library. JUnit is only used for the geometry tests.
+The app has no third-party dependencies, just the Android framework and Kotlin's
+standard library (exports run on a plain background thread, not coroutines, for that
+reason). JUnit and Robolectric are test-only.
 
 ## Code map
 
 ```
 app/src/main/java/com/gridline/app/
+  score/                 0–100 scoring (Scoring.kt), notes, attempt model, session JSON
+  course/                units, lessons, exercise generator, progress/XP
+  lesson/LessonCanvas    lesson drawing surface + looping demo
+  video/                 highlight picker + beat timeline, frame renderer, audio mix
+                         (SFX, LUFS, limiter), MediaCodec/MediaMuxer exporter, preview
+  LessonActivity, ShortEditorActivity
   geom/Geometry.kt       line fit, wobble/bow split, ellipse fit (Fitzgibbon / Halir-Flusser),
                          least-squares vanishing point, direction clustering
   ink/                   stroke storage, pressure rendering, motion prediction
