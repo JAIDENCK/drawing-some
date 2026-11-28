@@ -19,19 +19,26 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Bundled music: decoded once, kept as 48 kHz stereo floats. */
+/** Bundled music: decoded once, trimmed to the start point, kept as 48 kHz stereo floats. */
 object Music {
     @Volatile private var cached: Pair<FloatArray, FloatArray>? = null
 
+    private fun meta(context: Context) =
+        JSONObject(context.assets.open("music/lofi_beats.json").bufferedReader().readText())
+
+    /** Beat times relative to the point in the song where the video starts. */
     fun grid(context: Context): BeatGrid {
-        val o = JSONObject(context.assets.open("music/lofi_beats.json").bufferedReader().readText())
+        val o = meta(context)
         val arr = o.getJSONArray("beats")
         return BeatGrid(DoubleArray(arr.length()) { arr.getDouble(it) }, o.getDouble("bpm"))
     }
 
+    /** Where in the song the video starts (seconds): the downbeat where the groove drops in. */
+    fun start(context: Context): Double = meta(context).optDouble("start", 0.0)
+
     fun decode(context: Context): Pair<FloatArray, FloatArray> {
         cached?.let { return it }
-        val afd = context.assets.openFd("music/lofi.m4a")
+        val afd = context.assets.openFd("music/lofi.mp3")
         val ex = MediaExtractor()
         ex.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
         afd.close()
@@ -81,6 +88,10 @@ object Music {
         var l = FloatArray(frames) { s[it * channels] / 32768f }
         var r = FloatArray(frames) { s[it * channels + if (channels > 1) 1 else 0] / 32768f }
         if (rate != AudioMix.SR) { l = resample(l, rate); r = resample(r, rate) }
+        // Skip the intro so beat 0 of the grid is sample 0 of the video.
+        val skip = (start(context) * AudioMix.SR).toInt().coerceIn(0, l.size - 1)
+        l = l.copyOfRange(skip, l.size)
+        r = r.copyOfRange(skip, r.size)
         return (l to r).also { cached = it }
     }
 

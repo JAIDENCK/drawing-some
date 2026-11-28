@@ -40,7 +40,7 @@ android {
 
     androidResources {
         // MediaExtractor reads the track straight from the APK.
-        noCompress += "m4a"
+        noCompress += "mp3"
     }
 
     compileOptions {

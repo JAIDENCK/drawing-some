@@ -126,7 +126,7 @@ class ShortRenderTest {
         val attempts = session()
         val scores = attempts.associate { it.id to score(it) }
         val plan = Highlights.pick(attempts, scores)
-        val beats = BeatGrid.uniform(99.4, 200)
+        val beats = Music.grid(ctx)
         val r = ShortRenderer(ShortAssets(ctx), plan, attempts.associateBy { it.id }, scores, beats)
 
         val summary = StringBuilder()

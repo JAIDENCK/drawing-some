@@ -41,8 +41,12 @@ object AudioMix {
             }
         }
         for ((t, kind) in cues) addSfx(l, r, (t * SR).toInt(), kind)
-        normalise(l, r, targetLufs)
-        limit(l, r, 10.0.pow(ceilingDb / 20).toFloat())
+        // Limiting peaks costs a little loudness, so measure again and top up.
+        val ceiling = 10.0.pow(ceilingDb / 20).toFloat()
+        for (pass in 0 until 3) {
+            if (!normalise(l, r, targetLufs)) break
+            limit(l, r, ceiling)
+        }
         val out = ShortArray(n * 2)
         for (i in 0 until n) {
             out[2 * i] = (l[i].coerceIn(-1f, 1f) * 32767).toInt().toShort()
@@ -137,11 +141,13 @@ object AudioMix {
         return loud(gated.average())
     }
 
-    private fun normalise(l: FloatArray, r: FloatArray, target: Double) {
+    /** Gains toward [target]; false when already within 0.2 LU (or silent). */
+    private fun normalise(l: FloatArray, r: FloatArray, target: Double): Boolean {
         val current = lufs(l, r)
-        if (current.isInfinite() || current < -69) return
+        if (current.isInfinite() || current < -69 || kotlin.math.abs(target - current) < 0.2) return false
         val g = 10.0.pow((target - current) / 20).toFloat()
         for (i in l.indices) { l[i] *= g; r[i] *= g }
+        return true
     }
 
     /** Lookahead limiter: gain dips before a peak and recovers over ~80 ms. */

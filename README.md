@@ -38,7 +38,7 @@ as JSON in app storage under `files/sessions/`, so you can make a Short from it 
 ## Make a Short
 
 On the lesson-complete screen (or **Practice → make a short**), Gridline builds a
-~40-second vertical video (1080×1920, 60 fps, H.264 + AAC) from that day's attempts:
+~43-second vertical video (1080×1920, 60 fps, H.264 + AAC) from that day's attempts:
 
 1. **hook**: your worst circle, "me trying to / draw a circle"
 2. "so i started / practising"
@@ -54,10 +54,15 @@ you can edit them. In the editor you can drag clips to reorder, swap or remove t
 edit titles and notes, turn music off, and preview live before exporting. The video goes
 to `Movies/Gridline/` and the share sheet opens.
 
-Cuts land on the beat of the bundled lo-fi track (99.4 BPM). The track is synthesised
-from scratch by `tools/make_music.py` (public domain, CC0); the sound effects are
-synthesised in the app. The soundtrack is normalised to about −14 LUFS with a −1.5 dB
+Cuts land on the beat of the bundled track, "lofi chill" by mondamusic
+(`assets/music/lofi.mp3`, 87 BPM). The video starts on the downbeat where the groove
+drops in (22.1 s into the song); `assets/music/lofi_beats.json` holds that start point and
+a beat grid fitted to the track's onsets (98.7% of beats within 12 ms). The sound effects
+are synthesised in the app. The soundtrack is normalised to about −14 LUFS with a −1.5 dB
 peak limit. Font: Gaegu (SIL Open Font License, subset to Latin), in `assets/fonts`.
+
+Before posting, check the music's licence terms on the site you got it from, and note
+that platforms sometimes flag stock tracks with copyright claims.
 
 Sample (rendered from a synthetic test session): [`docs/sample-short.mp4`](docs/sample-short.mp4)
 

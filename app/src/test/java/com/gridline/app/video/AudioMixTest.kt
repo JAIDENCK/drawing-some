@@ -30,7 +30,7 @@ class AudioMixTest {
         val l = FloatArray(pcm.size / 2) { pcm[2 * it] / 32767f }
         val r = FloatArray(pcm.size / 2) { pcm[2 * it + 1] / 32767f }
         val loud = AudioMix.lufs(l, r)
-        assertEquals(-14.0, loud, 1.5)
+        assertEquals(-14.0, loud, 0.5)
         val ceiling = Math.pow(10.0, -1.5 / 20)
         assertTrue(pcm.all { abs(it / 32767.0) <= ceiling + 1e-3 })
     }
